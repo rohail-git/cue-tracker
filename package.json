@@ -1,14 +1,22 @@
 {
-  "name": "cute",
+  "name": "cue",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "type-check": "tsc --noEmit",
+    "db:clear": "node -e \"localStorage.clear(); console.log('Database cleared')\"",
+    "db:export": "node -e \"console.log(localStorage.getItem('cue_media_works'))\""
   },
   "dependencies": {
+    "@hello-pangea/dnd": "^18.0.1",
+    "@radix-ui/react-slot": "^1.5.0",
+    "clsx": "^2.1.1",
+    "framer-motion": "^14.14.0",
+    "lucide-react": "^1.86.0",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"

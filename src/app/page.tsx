@@ -1,69 +1,214 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { Filter, Plus, Zap } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { QueueCard } from '@/components/queue/QueueCard';
+import { FilterPills, FilterPillGroup } from '@/components/search/FilterPills';
+import { PageLayout } from '@/components/layout/BottomNav';
+import { useMediaTracker, FILTER_PILLS } from '@/hooks/useMediaTracker';
+import type { FilterPill } from '@/types';
+
+export default function QueuePage() {
+  const { 
+    queue, 
+    logUnit, 
+    rateUnit, 
+    addToQueue, 
+    removeFromQueue,
+    search,
+  } = useMediaTracker();
+  
+  const [activeFilter, setActiveFilter] = useState<FilterPill>('all');
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<typeof search.results>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+
+  const activeQueue = queue.activeQueue.filter(item => 
+    activeFilter === 'all' || item.mediaWork.type === activeFilter ||
+    (activeFilter === 'tv' && (item.mediaWork.type === 'show' || item.mediaWork.type === 'anime')) ||
+    (activeFilter === 'movies' && item.mediaWork.type === 'movie') ||
+    (activeFilter === 'anime' && item.mediaWork.type === 'anime') ||
+    (activeFilter === 'manga' && item.mediaWork.type === 'manga') ||
+    (activeFilter === 'comics' && item.mediaWork.type === 'comic') ||
+    (activeFilter === 'novels' && item.mediaWork.type === 'novel') ||
+    (activeFilter === 'games' && item.mediaWork.type === 'game')
+  );
+
+  const dustQueue = queue.dustQueue.filter(item => 
+    activeFilter === 'all' || item.mediaWork.type === activeFilter ||
+    (activeFilter === 'tv' && (item.mediaWork.type === 'show' || item.mediaWork.type === 'anime')) ||
+    (activeFilter === 'movies' && item.mediaWork.type === 'movie') ||
+    (activeFilter === 'anime' && item.mediaWork.type === 'anime') ||
+    (activeFilter === 'manga' && item.mediaWork.type === 'manga') ||
+    (activeFilter === 'comics' && item.mediaWork.type === 'comic') ||
+    (activeFilter === 'novels' && item.mediaWork.type === 'novel') ||
+    (activeFilter === 'games' && item.mediaWork.type === 'game')
+  );
+
+  const handleSearch = async (query: string) => {
+    setSearchQuery(query);
+    if (!query.trim()) {
+      setSearchResults([]);
+      return;
+    }
+    setSearchLoading(true);
+    await search.search(query, activeFilter);
+    setSearchResults(search.results);
+    setSearchLoading(false);
+  };
+
+  const handleAddResult = (result: typeof search.results[0]) => {
+    addToQueue(result.mediaWorkId);
+    setShowAddDialog(false);
+    setSearchQuery('');
+    setSearchResults([]);
+  };
+
+  const handleLog = (unitId: string) => {
+    logUnit(unitId);
+  };
+
+  const handleRate = (unitId: string, rating: number) => {
+    rateUnit(unitId, rating);
+  };
+
+  const handleRemove = (mediaWorkId: string) => {
+    removeFromQueue(mediaWorkId);
+  };
+
+  const handleOpenDetail = (item: typeof queue.activeQueue[0]) => {
+    console.log('Open detail for', item.mediaWork.title);
+  };
+
+  const handleFlip = () => {
+    console.log('Flip card');
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <PageLayout>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-zinc-100 tracking-tight">Queue</h1>
+            <p className="text-zinc-500 text-sm mt-0.5">
+              {activeQueue.length} active {activeQueue.length === 1 ? 'title' : 'titles'} in rotation
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Filters">
+              <Filter className="h-5 w-5" />
+            </Button>
+            <Button size="sm" asChild>
+              <a href="/search">
+                <Plus className="h-4 w-4 mr-1.5" />
+                Add Media
+              </a>
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+
+        <FilterPills value={activeFilter} onChange={setActiveFilter} className="md:px-0" />
+
+        {searchQuery && (
+          <div className="relative">
+            <div className="absolute inset-0 bg-zinc-950/95 backdrop-blur-xl z-40 rounded-2xl border border-zinc-800 p-4 md:fixed md:top-20 md:left-1/2 md:-translate-x-1/2 md:w-[90vw] md:max-w-2xl md:max-h-[70vh] md:overflow-y-auto">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-semibold text-zinc-100">Search Results</h3>
+                <Button variant="ghost" size="icon" onClick={() => { setSearchQuery(''); setSearchResults([]); }}>
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+              <SearchResults 
+                results={searchResults} 
+                onAdd={handleAddResult}
+                onClick={() => {}}
+                loading={searchLoading}
+                addedIds={new Set()}
+              />
+            </div>
+          </div>
+        )}
+
+        {activeQueue.length === 0 && dustQueue.length === 0 && !searchQuery ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center justify-center py-16 px-4 text-center"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-zinc-800 to-zinc-700 flex items-center justify-center mb-6">
+              <Zap className="h-8 w-8 text-zinc-500" />
+            </div>
+            <h2 className="text-xl font-semibold text-zinc-300 mb-2">Your queue is empty</h2>
+            <p className="text-zinc-500 mb-6 max-w-sm">
+              Start tracking movies, shows, games, comics, manga, and novels all in one place.
+            </p>
+            <Button size="lg" asChild>
+              <a href="/search">
+                <Plus className="h-4 w-4 mr-1.5" />
+                Add Your First Title
+              </a>
+            </Button>
+          </motion.div>
+        ) : (
+          <>
+            {activeQueue.length > 0 && (
+              <section className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-semibold text-zinc-300">Up Next</h2>
+                  <Badge variant="outline" size="sm">{activeQueue.length}</Badge>
+                </div>
+                <div className="space-y-3">
+                  {activeQueue.map((item, index) => (
+                    <QueueCard
+                      key={item.mediaWorkId}
+                      item={item}
+                      onLog={handleLog}
+                      onRate={handleRate}
+                      onFlip={handleFlip}
+                      onRemove={() => handleRemove(item.mediaWorkId)}
+                      onOpenDetail={() => handleOpenDetail(item)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {dustQueue.length > 0 && (
+              <section className="space-y-4 pt-4 border-t border-zinc-800">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-semibold text-zinc-500">Collecting Dust</h2>
+                  <Badge variant="outline" size="sm">{dustQueue.length}</Badge>
+                </div>
+                <p className="text-sm text-zinc-500 mb-3">
+                  Haven't touched these in a while. Swipe to remove or tap to resume.
+                </p>
+                <div className="space-y-3">
+                  {dustQueue.map((item, index) => (
+                    <QueueCard
+                      key={`${item.mediaWorkId}-dust`}
+                      item={item}
+                      onLog={handleLog}
+                      onRate={handleRate}
+                      onFlip={handleFlip}
+                      onRemove={() => handleRemove(item.mediaWorkId)}
+                      onOpenDetail={() => handleOpenDetail(item)}
+                      showSmartNudge={false}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </PageLayout>
   );
 }
+
+import { X } from 'lucide-react';
+import { SearchResults } from '@/components/search/SearchResults';
