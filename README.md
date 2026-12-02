@@ -2,6 +2,11 @@
 
 A beautiful, unified media tracking app that treats movies, TV shows, anime, games, comics, manga, and novels as equal citizens in a single "Up Next" queue. Built with the "wolf in sheep's clothing" philosophy — simple on the surface, powerful underneath.
 
+## 🌐 Live Demo
+
+**Production:** https://cute-nu-nine.vercel.app  
+**GitHub:** https://github.com/rohail-git/cue-tracker
+
 ## ✨ Features
 
 ### 🎯 Core Concept: Atomic Units & Smart Containers
